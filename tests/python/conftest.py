@@ -87,8 +87,9 @@ def pytest_collection_finish(session):
 @pytest.fixture(scope="session")
 def stand(pytestconfig):
     profile, url = pytestconfig.rbp
-    paths = ["/", "/admin", "/api/booking/v3/api-docs", "/api/room/v3/api-docs",
-             "/api/auth/v3/api-docs", "/api/report/v3/api-docs", "/api/message/v3/api-docs"]
+    paths = ["/", "/admin", "/api/booking/v3/api-docs", "/api/room/v3/api-docs"]
+    if profile != "public-smoke":
+        paths.extend(["/api/auth/v3/api-docs", "/api/report/v3/api-docs", "/api/message/v3/api-docs"])
     with httpx.Client(base_url=url, timeout=30 if profile == "isolated-regression" else 12) as client:
         for path in paths:
             try:
