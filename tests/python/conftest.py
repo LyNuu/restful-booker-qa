@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import allure
 import httpx
 import pytest
 
@@ -51,9 +52,28 @@ def pytest_collection_modifyitems(config, items):
     config.hook.pytest_deselected(items=excluded)
 
 
-@pytest.hookimpl(wrapper=True)
+def pytest_runtest_setup(item):
+    props = dict(item.user_properties)
+    case_id = props.get("case_id")
+    if not case_id:
+        return
+    filename = item.path.parent.name
+    allure.dynamic.parent_suite("Python")
+    allure.dynamic.suite({"api": "API", "integration": "Integration", "e2e": "E2E"}[filename])
+    allure.dynamic.label("caseId", case_id)
+    allure.dynamic.tag(item.config.rbp[0])
+
+
+@pytest.hookimpl(wrapper=True, trylast=True)
 def pytest_runtest_makereport(item, call):
     report = yield
+    if report.when == "setup":
+        case_id = dict(item.user_properties).get("case_id")
+        if case_id:
+            title = (item.function.__doc__ or "").strip().splitlines()
+            description = f" · {title[0]}" if title else ""
+            variant = f" [{item.callspec.id}]" if hasattr(item, "callspec") else ""
+            allure.dynamic.title(f"{case_id}{description}{variant}")
     if report.failed and report.longrepr:
         original = str(report.longrepr)
         safe = re.sub(r"rbp\.[a-z0-9+]+@example\.test|(?<!\d)(?:07000000000|1234567890)(?!\d)",
@@ -73,7 +93,9 @@ def pytest_runtest_makereport(item, call):
         name = re.sub(r"[^a-zA-Z0-9_-]", "_", item.name)
         masks = page.locator("input, .detail, .rbc-event, [role=alert]")
         try:
-            page.screenshot(path=directory / f"{name}.png", mask=[masks], timeout=3000)
+            screenshot = directory / f"{name}.png"
+            page.screenshot(path=screenshot, mask=[masks], timeout=3000)
+            allure.attach.file(screenshot, name="Masked screenshot", attachment_type=allure.attachment_type.PNG)
         except Exception as error:
             item.user_properties.append(("screenshot", type(error).__name__))
     return report

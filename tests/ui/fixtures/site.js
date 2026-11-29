@@ -1,4 +1,5 @@
 const { test: base, expect, request: http } = require('@playwright/test');
+const allure = require('allure-js-commons');
 const { randomBytes } = require('node:crypto');
 
 const bookingPath = /\/ui-api\/booking$/;
@@ -136,6 +137,20 @@ class Site {
 }
 
 const test = base.extend({
+  reportMetadata: [async ({}, use, info) => {
+    const [caseId, area] = /UI-(HM|RS|AD)-\d+/.exec(info.title);
+    const sections = { HM: 'Availability', RS: 'Reservation', AD: 'Admin' };
+    await allure.parentSuite('Playwright');
+    await allure.suite(sections[area]);
+    await allure.label('caseId', caseId);
+    await allure.tag(process.env.TEST_PROFILE || 'public-smoke');
+    await use();
+    for (const { type, description } of info.annotations) {
+      if (type === 'observed' && description) {
+        await allure.attachment('Observation', description, 'text/plain');
+      }
+    }
+  }, { auto: true }],
   site: async ({ request, baseURL }, use, testInfo) => {
     const site = new Site(request, baseURL);
     await site.preflight();

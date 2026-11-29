@@ -1,11 +1,13 @@
 const { test, expect, creds, login, adminRow, json, period } = require('./fixtures/site');
 
 test('UI-AD-01 anonymous admin route shows login', { tag: '@smoke' }, async ({ page, site }) => {
-  await page.goto('/admin');
-  await expect(page.getByRole('button', { name: 'Login' })).toBeVisible();
-  await expect(page.getByLabel('Username')).toBeVisible();
-  await expect(page.getByLabel('Password')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Rooms', exact: true })).toHaveCount(0);
+  await test.step('Verify the admin route shows only the login form to guests', async () => {
+    await page.goto('/admin');
+    await expect(page.getByRole('button', { name: 'Login' })).toBeVisible();
+    await expect(page.getByLabel('Username')).toBeVisible();
+    await expect(page.getByLabel('Password')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Rooms', exact: true })).toHaveCount(0);
+  });
 });
 
 test('UI-AD-02 invalid credentials then a successful login', async ({ page, site, browser, baseURL }) => {

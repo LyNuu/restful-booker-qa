@@ -35,6 +35,7 @@ def test_API_AU_04(site, token):
 
 @pytest.mark.smoke
 def test_API_RM_01(site):
+    """Room catalogue has the expected schema."""
     rooms = site.rooms()
     assert isinstance(rooms, list) and rooms
     for room in rooms:
@@ -45,6 +46,7 @@ def test_API_RM_01(site):
 
 @pytest.mark.smoke
 def test_API_RM_02(site):
+    """Room details match the catalogue."""
     room = site.rooms()[0]
     actual = json_response(site.get(f'{ROOM}/{room["roomid"]}'))
     for key in ("roomid", "type", "roomName", "roomPrice"):
@@ -76,6 +78,7 @@ def test_API_RM_05(site, field):
     pytest.param(True, INVALID_COOKIE, id="detail-invalid"),
 ])
 def test_API_BK_20(site, detail, token):
+    """Unauthenticated booking reads are denied."""
     path = f"{BOOKING}/1" if detail else BOOKING
     response = status(site.get(path, site.client(token)), 403)
     assert all(field not in response.text for field in ("firstname", "lastname", "bookingdates", "bookings"))
@@ -83,6 +86,7 @@ def test_API_BK_20(site, detail, token):
 
 @pytest.mark.smoke
 def test_API_AV_01(site):
+    """Public booking summary exposes dates only."""
     rows = json_response(site.get(f"{BOOKING}/summary", params={"roomid": site.room_ids()[0]}))["bookings"]
     assert isinstance(rows, list)
     for row in rows:
@@ -104,6 +108,7 @@ def test_API_AV_02(site, empty_room):
 
 @pytest.mark.smoke
 def test_API_AV_03(site):
+    """Availability response contains unique room IDs."""
     rows = site.unavailable(site.window())
     assert isinstance(rows, list)
     ids = [row["roomid"] for row in rows]

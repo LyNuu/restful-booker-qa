@@ -1,11 +1,15 @@
 const { test, expect, search, period, links, roomLink, searchPath, json } = require('./fixtures/site');
 
 test('UI-HM-01 availability and room cards', { tag: '@smoke' }, async ({ page, site }) => {
-  await page.goto('/');
-  await expect(page.locator('#booking').getByRole('heading')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Check Availability' })).toBeVisible();
-  await expect(links(page).first()).toHaveAttribute('href', /^\/reservation\/\d+/);
-  await expect(page.locator('#rooms .room-card').first()).toContainText(/£\d+ per night/);
+  await test.step('Open the home page and find the availability form', async () => {
+    await page.goto('/');
+    await expect(page.locator('#booking').getByRole('heading')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Check Availability' })).toBeVisible();
+  });
+  await test.step('Verify a room card shows a nightly price and booking link', async () => {
+    await expect(links(page).first()).toHaveAttribute('href', /^\/reservation\/\d+/);
+    await expect(page.locator('#rooms .room-card').first()).toContainText(/£\d+ per night/);
+  });
 });
 
 test('UI-HM-02 main CTA leads to date fields', async ({ page, site }) => {

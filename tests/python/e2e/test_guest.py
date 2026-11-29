@@ -1,3 +1,4 @@
+import allure
 import pytest
 from playwright.sync_api import expect
 
@@ -83,8 +84,11 @@ def test_E2E_06(site, page):
 
 @pytest.mark.smoke
 def test_E2E_07(site, page):
-    room, period = site.offered()
+    """Guest can check the price and cancel before submitting."""
+    with allure.step("Find a room with a free period"):
+        room, period = site.offered()
     writes = []
+
     def intercept(route):
         if booking_post(route.request):
             writes.append(route.request)
@@ -93,11 +97,13 @@ def test_E2E_07(site, page):
             route.continue_()
 
     page.route(BOOKING_ROUTE, intercept)
-    open_room(page, room, period)
-    price(page, room, 2)
-    reserve(page).click()
-    enter_guest(page, site.payload(room["roomid"], period))
-    page.get_by_role("button", name="Cancel").click()
-    expect(page.get_by_role("heading", name="Price Summary")).to_be_visible()
-    expect(page.get_by_role("textbox", name="Firstname")).to_have_count(0)
-    assert not writes
+    with allure.step("Open the room and verify the two-night price"):
+        open_room(page, room, period)
+        price(page, room, 2)
+    with allure.step("Cancel the guest form and verify no booking is submitted"):
+        reserve(page).click()
+        enter_guest(page, site.payload(room["roomid"], period))
+        page.get_by_role("button", name="Cancel").click()
+        expect(page.get_by_role("heading", name="Price Summary")).to_be_visible()
+        expect(page.get_by_role("textbox", name="Firstname")).to_have_count(0)
+        assert not writes

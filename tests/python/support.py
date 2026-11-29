@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta
 from time import monotonic, sleep
 from zoneinfo import ZoneInfo
 
+import allure
 import httpx
 import pytest
 
@@ -20,10 +21,12 @@ FIELDS = ("roomid", "firstname", "lastname", "depositpaid", "bookingdates")
 
 
 def status(response, expected):
-    assert response.status_code == expected, (
-        f"{response.request.method} {response.request.url.path}: "
-        f"expected HTTP {expected}, got {response.status_code}"
-    )
+    request = response.request
+    endpoint = f"{request.method} {request.url.path}"
+    with allure.step(f"{endpoint} → HTTP {expected}"):
+        assert response.status_code == expected, (
+            f"{endpoint}: expected HTTP {expected}, got {response.status_code}"
+        )
     return response
 
 
@@ -100,6 +103,7 @@ class Site:
 
     def note(self, key, value):
         self.observations.append((key, str(value)))
+        allure.attach(str(value), name=key, attachment_type=allure.attachment_type.TEXT)
 
     def get(self, path, client=None, **kwargs):
         response = (client or self.guest).get(path, **kwargs)

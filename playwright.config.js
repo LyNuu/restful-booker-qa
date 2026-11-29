@@ -25,6 +25,11 @@ module.exports = defineConfig({
   outputDir: process.env.UI_OUTPUT_DIR || 'artifacts/ui-browser',
   reporter: [
     ['list'],
+    ['allure-playwright', {
+      resultsDir: process.env.ALLURE_UI_RESULTS_DIR || 'artifacts/allure-results/ui',
+      detail: false,
+      suiteTitle: false,
+    }],
     ['junit', { outputFile: process.env.UI_JUNIT || 'artifacts/ui-junit.xml', includeAnnotations: true }],
     ['html', { outputFolder: process.env.UI_HTML || 'artifacts/ui-html', open: 'never' }],
   ],
